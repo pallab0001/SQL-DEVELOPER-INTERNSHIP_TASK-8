@@ -1,0 +1,53 @@
+-- Switch to Northwind Database
+USE northwind;
+
+-- 1. CREATE PROCEDURE: Get all orders for a given customer
+
+DELIMITER $$
+CREATE PROCEDURE GetCustomerOrders(IN custID VARCHAR(10))
+BEGIN
+    SELECT OrderID, OrderDate, ShipCountry
+    FROM Orders
+    WHERE CustomerID = custID;
+END $$
+DELIMITER ;
+
+-- Example call:
+CALL GetCustomerOrders('ALFKI');
+
+
+-- 2. CREATE FUNCTION: Calculate total value of an order
+
+DELIMITER $$
+CREATE FUNCTION GetOrderTotal(ordID INT)
+RETURNS DECIMAL(10,2)
+DETERMINISTIC
+BEGIN
+    DECLARE total DECIMAL(10,2);
+    SELECT SUM(UnitPrice * Quantity) INTO total
+    FROM OrderDetails
+    WHERE OrderID = ordID;
+    RETURN IFNULL(total, 0);
+END $$
+DELIMITER ;
+
+-- Example usage:
+SELECT GetOrderTotal(10248);
+
+
+-- 3. CREATE PROCEDURE: High value orders by threshold
+
+DELIMITER $$
+CREATE PROCEDURE HighValueOrders(IN minValue DECIMAL(10,2))
+BEGIN
+    SELECT o.OrderID, c.CompanyName, SUM(od.UnitPrice * od.Quantity) AS TotalValue
+    FROM Orders o
+    JOIN Customers c ON o.CustomerID = c.CustomerID
+    JOIN OrderDetails od ON o.OrderID = od.OrderID
+    GROUP BY o.OrderID
+    HAVING TotalValue > minValue;
+END $$
+DELIMITER ;
+
+-- Example call:
+CALL HighValueOrders(5000);
